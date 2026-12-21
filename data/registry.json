@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "totalProviders": 829,
+  "totalProviders": 830,
   "transports": {
     "302": {
       "module": "./302-ai/index.js",
@@ -14606,6 +14606,24 @@
       "module": "./therouter/index.js",
       "class": "TherouterTransport",
       "defaultBaseURL": "https://api.therouter.ai/v1",
+      "auth": "bearer",
+      "authHeader": "Authorization",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tools",
+        "embeddings",
+        "images",
+        "audio-tts",
+        "audio-stt",
+        "json-mode",
+        "function-calling"
+      ]
+    },
+    "hopbase": {
+      "module": "./hopbase/index.js",
+      "class": "HopbaseTransport",
+      "defaultBaseURL": "https://api.hop-base.com/v1",
       "auth": "bearer",
       "authHeader": "Authorization",
       "capabilities": [

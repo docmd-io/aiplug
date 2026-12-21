@@ -7568,5 +7568,23 @@
     "env_variable": "THEROUTER_API_KEY",
     "openai_compatible": true,
     "notes": "Hosted multi-provider model API; OpenAI-compatible chat completions."
+  },
+  {
+    "id": 491,
+    "name": "HopBase",
+    "slug": "hopbase",
+    "aliases": [],
+    "category": "Gateway",
+    "website": "https://hop-base.com",
+    "api_base_url": "https://api.hop-base.com/v1",
+    "popular_models": [
+      "claude-sonnet-5-5",
+      "gpt-4o-mini",
+      "gemini-2.5-flash",
+      "deepseek-v4-pro"
+    ],
+    "env_variable": "HOPBASE_API_KEY",
+    "openai_compatible": true,
+    "notes": "Enterprise multi-model AI gateway (OpenAI-compatible at https://api.hop-base.com/v1; Anthropic-compatible at https://api.hop-base.com without /v1). Model availability is scoped to the API key via GET /v1/models. Docs: https://hop-base.com/en/docs"
   }
 ]
