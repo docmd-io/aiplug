@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "totalProviders": 829,
+  "totalProviders": 830,
   "providers": {
     "302": {
       "displayName": "302.AI (alias: 302)",
@@ -9564,6 +9564,19 @@
       ],
       "envVar": "THEROUTER_API_KEY",
       "notes": "Hosted multi-provider model API; OpenAI-compatible chat completions.",
+      "openaiCompatible": true
+    },
+    "hopbase": {
+      "displayName": "HopBase",
+      "category": "Gateway",
+      "popularModels": [
+        "claude-sonnet-5-5",
+        "gpt-4o-mini",
+        "gemini-2.5-flash",
+        "deepseek-v4-pro"
+      ],
+      "envVar": "HOPBASE_API_KEY",
+      "notes": "Enterprise multi-model AI gateway (OpenAI-compatible at https://api.hop-base.com/v1; Anthropic-compatible at https://api.hop-base.com without /v1). Model availability is scoped to the API key via GET /v1/models. Docs: https://hop-base.com/en/docs",
       "openaiCompatible": true
     },
     "bedrock-aws": {
