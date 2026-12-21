@@ -206,6 +206,8 @@ export interface LLMAdapterConfig {
   model: string;
   apiKey?: string;
   baseURL?: string;
+  /** Optional cross-provider thinking/reasoning control (unset = provider default). */
+  thinking?: import('./types.js').ThinkingOption;
   /**
    * Pass-through transport options. Accepts the full aiplug config minus
    * `transport` (which is set from `provider` above). Use this to forward
@@ -215,10 +217,12 @@ export interface LLMAdapterConfig {
 }
 
 export function createLLMAdapter(config: LLMAdapterConfig): LLMAdapter {
+  const resolvedThinking = config.thinking !== undefined ? config.thinking : config.options?.thinking;
   const ai = new AIPlug({
     transport: config.provider,
     ...(config.apiKey !== undefined ? { apiKey: config.apiKey } : {}),
     ...(config.baseURL !== undefined ? { baseURL: config.baseURL } : {}),
+    ...(resolvedThinking !== undefined ? { thinking: resolvedThinking } : {}),
     model: config.model,
     ...(config.options ?? {}),
   });
@@ -230,6 +234,7 @@ export function createLLMAdapter(config: LLMAdapterConfig): LLMAdapter {
       const reply = await ai.chat({
         model: config.model,
         messages: toAIPlugMessages(messages),
+        ...(resolvedThinking !== undefined ? { thinking: resolvedThinking } : {}),
         ...(tools ? { tools: toAIPlugTools(tools) } : {}),
       });
       return toLLMResponse(reply);
@@ -238,6 +243,7 @@ export function createLLMAdapter(config: LLMAdapterConfig): LLMAdapter {
       const iter = ai.stream({
         model: config.model,
         messages: toAIPlugMessages(messages),
+        ...(resolvedThinking !== undefined ? { thinking: resolvedThinking } : {}),
         ...(tools ? { tools: toAIPlugTools(tools) } : {}),
       });
       let acc = '';

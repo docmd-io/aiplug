@@ -13,7 +13,7 @@
 
 import { Transport, requireApiKey, requireModel } from '../../transport.js';
 import { makeError } from '../../errors.js';
-import { buildRequestInit, wrapFetchError, codeForStatus, extractText } from '../_shared.js';
+import { buildRequestInit, wrapFetchError, codeForStatus, extractText, normalizeThinking, thinkingBudgetForEffort } from '../_shared.js';
 import type {
   ChatMessage,
   ChatRequest,
@@ -189,7 +189,28 @@ export class AnthropicTransport extends Transport {
     if (tools) body['tools'] = tools;
     const toolChoice = mapToolChoice(req.toolChoice);
     if (toolChoice) body['tool_choice'] = toolChoice;
-    if (req.providerOptions) Object.assign(body, req.providerOptions);
+    const thinking = normalizeThinking(
+      req.thinking,
+      this.config.thinking ?? (req.providerOptions?.['reasoning'] as import('../../types.js').ThinkingOption | undefined),
+    );
+    if (thinking) {
+      const supportsThinkingParam = /claude-(?:3-7|sonnet-4|opus-4|haiku-4|4)/i.test(req.model);
+      if (thinking.enabled) {
+        const budget = Math.max(1024, thinking.budgetTokens ?? thinkingBudgetForEffort(thinking.effort));
+        body['thinking'] = { type: 'enabled', budget_tokens: budget };
+        if (typeof body['max_tokens'] === 'number' && body['max_tokens'] <= budget) {
+          body['max_tokens'] = budget + 1024;
+        }
+        // Anthropic rejects explicit temperature overrides when extended thinking is enabled
+        delete body['temperature'];
+      } else if (supportsThinkingParam) {
+        body['thinking'] = { type: 'disabled' };
+      }
+    }
+    if (req.providerOptions) {
+      const { reasoning: _legacyReasoning, ...restOpts } = req.providerOptions;
+      Object.assign(body, restOpts);
+    }
     return body;
   }
 

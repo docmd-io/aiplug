@@ -26,6 +26,7 @@ import type {
   ImageResponse,
   ModelInfo,
   StreamChunk,
+  ThinkingOption,
   TranscriptionRequest,
   TranscriptionResponse,
   TransportMetadata,
@@ -42,6 +43,8 @@ export interface TransportConfig {
   timeoutMs?: number;
   /** User override merged with detected capabilities. */
   capabilities?: Capability[];
+  /** Optional default thinking/reasoning control (unset = provider default). */
+  thinking?: ThinkingOption;
   /** Provider-specific options for the transport to consume. */
   providerOptions?: Record<string, unknown>;
 }

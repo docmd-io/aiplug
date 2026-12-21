@@ -1,6 +1,6 @@
 {
   "name": "aiplug",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A lightweight runtime that unifies 430+ official AI providers behind a single, OpenAI-compatible API.",
   "type": "module",
   "main": "dist/index.js",

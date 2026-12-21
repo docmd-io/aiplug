@@ -183,6 +183,23 @@ export interface SamplingParams {
   providerOptions?: Record<string, unknown>;
 }
 
+/** Cross-provider reasoning/thinking effort level. */
+export type ThinkingEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high';
+
+/** Structured cross-provider reasoning/thinking control. */
+export interface ThinkingConfig {
+  enabled?: boolean;
+  effort?: ThinkingEffort;
+  budgetTokens?: number;
+}
+
+/**
+ * Unified thinking/reasoning control across providers.
+ * Leave `undefined` to preserve each provider's native default behaviour.
+ * Pass `false` or `'none'` to explicitly disable thinking where supported.
+ */
+export type ThinkingOption = boolean | ThinkingEffort | ThinkingConfig;
+
 /** Common chat request shape, normalised across providers. */
 export interface ChatRequest {
   /** Model id; interpreted by the active transport. */
@@ -193,6 +210,8 @@ export interface ChatRequest {
   /** Force a specific tool call (provider-specific behaviour). */
   toolChoice?: 'auto' | 'none' | 'required' | { name: string };
   sampling?: SamplingParams;
+  /** Optional cross-provider thinking/reasoning control (unset = provider default). */
+  thinking?: ThinkingOption;
   /** Pass-through provider options for transports that need them. */
   providerOptions?: Record<string, unknown>;
   /** Optional caller-supplied id to log / de-dupe. */
@@ -463,6 +482,8 @@ export interface AiplugConfig {
   source?: ConfigSource;
   /** User-provided capability overrides (caps probing). */
   capabilities?: Capability[];
+  /** Optional default thinking/reasoning setting for chat requests (unset = provider default). */
+  thinking?: ThinkingOption;
   /** Pass-through for transport-specific options. */
   providerOptions?: Record<string, unknown>;
 }

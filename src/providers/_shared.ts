@@ -7,7 +7,7 @@
 
 import type { AIPlugError } from '../errors.js';
 import { makeError } from '../errors.js';
-import type { ChatMessage, ContentPart } from '../types.js';
+import type { ChatMessage, ContentPart, ThinkingEffort, ThinkingOption } from '../types.js';
 
 /**
  * Build a `RequestInit` while honouring `exactOptionalPropertyTypes`.
@@ -156,4 +156,73 @@ export function normalizeContentForOpenAI(content: ChatMessage['content']): unkn
         return part;
     }
   });
+}
+
+export interface NormalizedThinking {
+  enabled: boolean;
+  effort: ThinkingEffort;
+  budgetTokens?: number;
+}
+
+/**
+ * Normalises a `ThinkingOption` (`req.thinking ?? config.thinking`).
+ * Returns `null` when unset so providers preserve their native default behaviour.
+ */
+export function normalizeThinking(
+  primary?: ThinkingOption,
+  fallback?: ThinkingOption,
+): NormalizedThinking | null {
+  const raw = primary !== undefined ? primary : fallback;
+  if (raw === undefined) return null;
+
+  if (typeof raw === 'boolean') {
+    return raw ? { enabled: true, effort: 'medium' } : { enabled: false, effort: 'none' };
+  }
+
+  if (typeof raw === 'string') {
+    const lower = raw.toLowerCase();
+    if (lower === 'none' || lower === 'off' || lower === 'disabled' || lower === 'false') {
+      return { enabled: false, effort: 'none' };
+    }
+    if (lower === 'minimal' || lower === 'low' || lower === 'medium' || lower === 'high') {
+      return { enabled: true, effort: lower };
+    }
+    return { enabled: true, effort: 'medium' };
+  }
+
+  if (typeof raw === 'object' && raw !== null) {
+    const enabled =
+      raw.enabled !== undefined
+        ? Boolean(raw.enabled)
+        : raw.effort !== undefined
+          ? raw.effort !== 'none'
+          : raw.budgetTokens !== undefined
+            ? raw.budgetTokens > 0
+            : true;
+    const effort: ThinkingEffort = !enabled ? 'none' : (raw.effort ?? 'medium');
+    const result: NormalizedThinking = { enabled, effort };
+    if (typeof raw.budgetTokens === 'number' && raw.budgetTokens >= 0) {
+      result.budgetTokens = raw.budgetTokens;
+    }
+    return result;
+  }
+
+  return null;
+}
+
+/** Maps a thinking effort level to a sensible token budget for budget-based APIs. */
+export function thinkingBudgetForEffort(effort: ThinkingEffort): number {
+  switch (effort) {
+    case 'none':
+      return 0;
+    case 'minimal':
+      return 1024;
+    case 'low':
+      return 2048;
+    case 'high':
+      return 16384;
+    case 'medium':
+    default:
+      return 4096;
+  }
 }

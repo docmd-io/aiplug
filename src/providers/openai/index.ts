@@ -10,7 +10,7 @@
 
 import { Transport, requireApiKey, requireModel } from '../../transport.js';
 import { makeError } from '../../errors.js';
-import { buildRequestInit, wrapFetchError, codeForStatus, normalizeContentForOpenAI } from '../_shared.js';
+import { buildRequestInit, wrapFetchError, codeForStatus, normalizeContentForOpenAI, normalizeThinking } from '../_shared.js';
 import type {
   AudioRequest,
   AudioResponse,
@@ -197,7 +197,40 @@ export class OpenAITransport extends Transport {
       if (req.toolChoice !== undefined) body['tool_choice'] = req.toolChoice;
     }
 
-    if (req.providerOptions) Object.assign(body, req.providerOptions);
+    const thinking = normalizeThinking(
+      req.thinking,
+      this.config.thinking ?? (req.providerOptions?.['reasoning'] as import('../../types.js').ThinkingOption | undefined),
+    );
+    if (thinking) {
+      const m = req.model.toLowerCase();
+      const transportName = (this.config.transport || '').toLowerCase();
+      const isQwenModel = /(?:^|\/)(?:qwen3|qwq)/i.test(m);
+      const isDashScope = /dashscope|alibaba|bailian|qwen/.test(transportName);
+      const isOpenAIReasoning = /(?:^|\/)(?:o1|o3|o4|gpt-5|gpt-oss|grok-3-mini|deepseek-r1|deepseek-reasoner)/.test(m);
+
+      if (isQwenModel && isDashScope) {
+        body['enable_thinking'] = thinking.enabled;
+      } else if (isOpenAIReasoning) {
+        if (!thinking.enabled) {
+          if (/(?:^|\/)(?:o1|o3|o4)/.test(m)) {
+            body['reasoning_effort'] = 'low';
+          } else if (/(?:^|\/)gpt-5(?:-|$)/.test(m) && !/gpt-5\.[1-9]/.test(m)) {
+            body['reasoning_effort'] = 'minimal';
+          } else {
+            body['reasoning_effort'] = 'none';
+          }
+        } else {
+          body['reasoning_effort'] = thinking.effort;
+        }
+      } else if (thinking.enabled && !/gpt-4|gpt-3\.5/.test(m)) {
+        body['reasoning_effort'] = thinking.effort;
+      }
+    }
+
+    if (req.providerOptions) {
+      const { reasoning: _legacyReasoning, ...restOpts } = req.providerOptions;
+      Object.assign(body, restOpts);
+    }
     return body;
   }
 

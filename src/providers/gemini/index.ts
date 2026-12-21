@@ -15,7 +15,7 @@
 
 import { Transport, requireApiKey, requireModel } from '../../transport.js';
 import { makeError } from '../../errors.js';
-import { buildRequestInit, wrapFetchError, codeForStatus, extractText } from '../_shared.js';
+import { buildRequestInit, wrapFetchError, codeForStatus, extractText, normalizeThinking, thinkingBudgetForEffort } from '../_shared.js';
 import type {
   ChatMessage,
   ChatRequest,
@@ -145,14 +145,28 @@ export class GeminiTransport extends Transport {
       };
       body['tools'] = [tools];
     }
+    const genConfig: Record<string, unknown> = {};
     if (req.sampling) {
-      const genConfig: Record<string, unknown> = {};
       if (req.sampling.temperature !== undefined) genConfig['temperature'] = req.sampling.temperature;
       if (req.sampling.topP !== undefined) genConfig['topP'] = req.sampling.topP;
       if (req.sampling.maxTokens !== undefined) genConfig['maxOutputTokens'] = req.sampling.maxTokens;
       if (req.sampling.stop !== undefined) genConfig['stopSequences'] = req.sampling.stop;
-      if (Object.keys(genConfig).length > 0) body['generationConfig'] = genConfig;
     }
+    const thinking = normalizeThinking(
+      req.thinking,
+      this.config.thinking ?? (req.providerOptions?.['reasoning'] as import('../../types.js').ThinkingOption | undefined),
+    );
+    const supportsGeminiThinking = /gemini-(?:2\.5|3)|thinking/i.test(req.model);
+    if (req.providerOptions?.['thinkingConfig'] !== undefined) {
+      genConfig['thinkingConfig'] = req.providerOptions['thinkingConfig'];
+    } else if (thinking && (supportsGeminiThinking || thinking.enabled)) {
+      genConfig['thinkingConfig'] = {
+        thinkingBudget: thinking.enabled
+          ? (thinking.budgetTokens ?? thinkingBudgetForEffort(thinking.effort))
+          : 0,
+      };
+    }
+    if (Object.keys(genConfig).length > 0) body['generationConfig'] = genConfig;
     return body;
   }
 

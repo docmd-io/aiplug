@@ -13,7 +13,7 @@
  */
 import { Transport, requireModel } from '../../transport.js';
 import { makeError } from '../../errors.js';
-import { codeForStatus, wrapFetchError, extractText } from '../_shared.js';
+import { codeForStatus, wrapFetchError, extractText, normalizeThinking, thinkingBudgetForEffort } from '../_shared.js';
 import { signBedrockRequest, type BedrockCredentials } from './sigv4.js';
 import { EventStreamDecoder } from './eventstream.js';
 import { METADATA, CAPABILITIES } from './capabilities.js';
@@ -130,8 +130,14 @@ function mapUserContentBlocks(message: ChatMessage): ConverseContentBlock[] {
     return mapContentBlocks(message);
 }
 
-function buildConverseBody(req: ChatRequest): {
-    body: { messages: ConverseMessage[]; system?: ConverseSystemBlock[]; toolConfig?: ConverseToolConfig; inferenceConfig?: Record<string, unknown> };
+function buildConverseBody(req: ChatRequest, defaultThinking?: import('../../types.js').ThinkingOption): {
+    body: {
+        messages: ConverseMessage[];
+        system?: ConverseSystemBlock[];
+        toolConfig?: ConverseToolConfig;
+        inferenceConfig?: Record<string, unknown>;
+        additionalModelRequestFields?: Record<string, unknown>;
+    };
 } {
     const system: ConverseSystemBlock[] = [];
     const messages: ConverseMessage[] = [];
@@ -158,7 +164,13 @@ function buildConverseBody(req: ChatRequest): {
         }
     }
 
-    const body: { messages: ConverseMessage[]; system?: ConverseSystemBlock[]; toolConfig?: ConverseToolConfig; inferenceConfig?: Record<string, unknown> } = { messages };
+    const body: {
+        messages: ConverseMessage[];
+        system?: ConverseSystemBlock[];
+        toolConfig?: ConverseToolConfig;
+        inferenceConfig?: Record<string, unknown>;
+        additionalModelRequestFields?: Record<string, unknown>;
+    } = { messages };
     if (system.length > 0) body.system = system;
     if (req.tools && req.tools.length > 0) {
         body.toolConfig = {
@@ -176,6 +188,14 @@ function buildConverseBody(req: ChatRequest): {
     if (req.sampling?.temperature !== undefined) inferenceConfig['temperature'] = req.sampling.temperature;
     if (req.sampling?.topP !== undefined) inferenceConfig['topP'] = req.sampling.topP;
     if (Object.keys(inferenceConfig).length > 0) body.inferenceConfig = inferenceConfig;
+
+    const thinking = normalizeThinking(req.thinking, defaultThinking);
+    if (thinking && thinking.enabled && /claude/i.test(req.model)) {
+        const budget = Math.max(1024, thinking.budgetTokens ?? thinkingBudgetForEffort(thinking.effort));
+        body.additionalModelRequestFields = {
+            thinking: { type: 'enabled', budget_tokens: budget },
+        };
+    }
 
     return { body };
 }
@@ -298,7 +318,7 @@ export class BedrockAWSTransport extends Transport {
 
     override async chat(req: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
         requireModel(this.config);
-        const { body } = buildConverseBody(req);
+        const { body } = buildConverseBody(req, this.config.thinking);
         const bodyJson = JSON.stringify(body);
         const cfg = this.config as BedrockAWSConfig;
         const region = this.resolvedRegion();
@@ -362,7 +382,7 @@ export class BedrockAWSTransport extends Transport {
         const cfg = this.config as BedrockAWSConfig;
         const region = this.resolvedRegion();
         const { modelId } = this.resolveModelForUrl();
-        const { body } = buildConverseBody(req);
+        const { body } = buildConverseBody(req, this.config.thinking);
         const bodyJson = JSON.stringify(body);
         const path = `/model/${modelId}/converse-stream`;
 

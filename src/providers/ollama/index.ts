@@ -11,7 +11,7 @@
 
 import { Transport, requireModel } from '../../transport.js';
 import { makeError } from '../../errors.js';
-import { buildRequestInit, wrapFetchError, codeForStatus } from '../_shared.js';
+import { buildRequestInit, wrapFetchError, codeForStatus, normalizeThinking } from '../_shared.js';
 import type {
   ChatMessage,
   ChatRequest,
@@ -73,14 +73,26 @@ export class OllamaTransport extends Transport {
     return (await res.json()) as T;
   }
 
-  override async chat(req: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
-    requireModel(this.config);
+  protected buildChatBody(req: ChatRequest, stream: boolean): Record<string, unknown> {
     const messages = req.messages.map((m: ChatMessage) => ({ role: m.role, content: m.content }));
-    const body: Record<string, unknown> = { model: req.model, messages, stream: false };
+    const body: Record<string, unknown> = { model: req.model, messages, stream };
     if (req.sampling?.temperature !== undefined) body['options'] = { ...(body['options'] as object ?? {}), temperature: req.sampling.temperature };
     if (req.sampling?.topP !== undefined) body['options'] = { ...(body['options'] as object ?? {}), top_p: req.sampling.topP };
     if (req.sampling?.seed !== undefined) body['options'] = { ...(body['options'] as object ?? {}), seed: req.sampling.seed };
     if (req.tools && req.tools.length > 0) body['tools'] = req.tools;
+    const thinking = normalizeThinking(
+      req.thinking,
+      this.config.thinking ?? (req.providerOptions?.['reasoning'] as import('../../types.js').ThinkingOption | undefined),
+    );
+    if (thinking) {
+      body['think'] = thinking.enabled;
+    }
+    return body;
+  }
+
+  override async chat(req: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
+    requireModel(this.config);
+    const body = this.buildChatBody(req, false);
     const data = await this.postJSON<OllamaChatResponse>('/api/chat', body, signal);
     const message: ChatMessage = { role: 'assistant', content: data.message.content };
     const usage = data.prompt_eval_count !== undefined || data.eval_count !== undefined
@@ -100,9 +112,7 @@ export class OllamaTransport extends Transport {
 
   override async *stream(req: ChatRequest, signal?: AbortSignal): AsyncIterableIterator<StreamChunk> {
     requireModel(this.config);
-    const messages = req.messages.map((m: ChatMessage) => ({ role: m.role, content: m.content }));
-    const body: Record<string, unknown> = { model: req.model, messages, stream: true };
-    if (req.tools && req.tools.length > 0) body['tools'] = req.tools;
+    const body = this.buildChatBody(req, true);
     const url = `${this.baseURL}/api/chat`;
     const headers: Record<string, string> = { 'content-type': 'application/json', ...this.config.headers };
     let res: Response;

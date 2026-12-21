@@ -26,6 +26,7 @@
 
 import { OpenAICompatibleTransport } from '../openai-compatible/index.js';
 import { makeError } from '../../errors.js';
+import { normalizeThinking } from '../_shared.js';
 import type { OpenAICompatibleConfig } from '../openai-compatible/index.js';
 import type {
   ChatRequest,
@@ -79,7 +80,14 @@ export class MinimaxTransport extends OpenAICompatibleTransport {
     const body = super.buildBody(req);
     if (isReasoningCapable(req.model)) {
       const opts = (req.providerOptions ?? {}) as { thinking?: { type?: string } };
-      body['thinking'] = opts.thinking ?? { type: 'adaptive' };
+      const thinking = normalizeThinking(req.thinking, this.config.thinking);
+      if (opts.thinking !== undefined) {
+        body['thinking'] = opts.thinking;
+      } else if (thinking && !thinking.enabled) {
+        body['thinking'] = { type: 'disabled' };
+      } else {
+        body['thinking'] = { type: 'adaptive' };
+      }
       if (body['reasoning_split'] === undefined) {
         body['reasoning_split'] = true;
       }
