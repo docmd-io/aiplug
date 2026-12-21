@@ -1,4 +1,4 @@
-# Supported Providers Directory (434 Providers, 829 Routes)
+# Supported Providers Directory (434 Providers, 830 Routes)
 
 This document contains the complete, authoritative reference of all supported AI providers and runtime transports in **AIPlug**.
 
@@ -117,7 +117,7 @@ Every provider listed below can be plugged into the AIPlug SDK, the OpenAI-compa
 | [Relace](https://relace.ai) | `relace` | `https://api.relace.ai/v1` | `RELACE_API_KEY` | ✓ OpenAI | Coding APIs; zero data retention default |
 | [Moonshot AI](https://api.moonshot.ai/v1) | `moonshot` | `https://api.moonshot.ai/v1` | `MOONSHOT_API_KEY` | ✓ OpenAI | First-party Kimi gateway |
 | [OpenInference](https://openinference.ai) | `openinference` | `Tracing / observability` | — | Native / Custom | Execution graph tracing |
-| [Weights & Biases](https://wandb.ai) | `wandb` | `https://api.inference.wandb.ai/v1` | `WANDB_API_KEY` | ✓ OpenAI | Experiment tracking |
+| [CoreWeave Serverless Inference](https://docs.coreweave.com/products/inference/serverless) | `coreweave` | `https://api.inference.wandb.ai/v1` | `WANDB_API_KEY` | ✓ OpenAI | Use a Forge API key and run `aiplug models` for the current catalog. The `wandb` and `weights-and-biases` aliases still work. |
 | [Perceptron](https://perceptron.ai) | `perceptron` | `Custom gateway` | — | Native / Custom | Custom middleware routing |
 | [Portkey](https://portkey.ai) | `portkey` | `https://api.portkey.ai/v1` | `PORTKEY_API_KEY` | ✓ OpenAI | Guardrails, caching, observability |
 | [LiteLLM](https://github.com/BerriAI/litellm) | `litellm` | `http://localhost:4000/v1` | `LITELLM_MASTER_KEY` | ✓ OpenAI | Open-source; self-host or cloud |
