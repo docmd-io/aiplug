@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "totalProviders": 829,
+  "totalProviders": 830,
   "transports": {
     "302": {
       "module": "./302-ai/index.js",
@@ -14618,6 +14618,21 @@
         "audio-stt",
         "json-mode",
         "function-calling"
+      ]
+    },
+    "kunavo": {
+      "module": "./kunavo/index.js",
+      "class": "KunavoTransport",
+      "defaultBaseURL": "https://api.kunavo.com/v1",
+      "auth": "bearer",
+      "authHeader": "Authorization",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tools",
+        "function-calling",
+        "vision",
+        "images"
       ]
     },
     "bedrock-aws": {
