@@ -1403,20 +1403,22 @@
   },
   {
     "id": 76,
-    "name": "Weights & Biases",
-    "slug": "wandb",
+    "name": "CoreWeave Serverless Inference",
+    "slug": "coreweave",
     "aliases": [
+      "wandb",
       "weights-and-biases"
     ],
     "category": "Gateway",
-    "website": "https://wandb.ai",
+    "website": "https://docs.coreweave.com/products/inference/serverless",
     "api_base_url": "https://api.inference.wandb.ai/v1",
     "popular_models": [
-      "Model benchmarking"
+      "openai/gpt-oss-120b",
+      "Qwen/Qwen4-35B-A3B"
     ],
     "env_variable": "WANDB_API_KEY",
     "openai_compatible": true,
-    "notes": "Experiment tracking"
+    "notes": "Use a Forge API key and run `aiplug models` for the current catalog. The `wandb` and `weights-and-biases` aliases still work."
   },
   {
     "id": 77,

@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "totalProviders": 829,
+  "totalProviders": 830,
   "providers": {
     "302": {
       "displayName": "302.AI (alias: 302)",
@@ -2304,24 +2304,38 @@
       "notes": "Execution graph tracing",
       "openaiCompatible": false
     },
-    "wandb": {
-      "displayName": "Weights & Biases",
+    "coreweave": {
+      "displayName": "CoreWeave Serverless Inference",
       "category": "Gateway",
       "popularModels": [
-        "Model benchmarking"
+        "openai/gpt-oss-120b",
+        "Qwen/Qwen4-35B-A3B"
       ],
       "envVar": "WANDB_API_KEY",
-      "notes": "Experiment tracking",
+      "notes": "Use a Forge API key and run `aiplug models` for the current catalog. The `wandb` and `weights-and-biases` aliases still work.",
       "openaiCompatible": true
     },
-    "weights-and-biases": {
-      "displayName": "Weights & Biases (alias: weights-and-biases)",
+    "wandb": {
+      "displayName": "CoreWeave Serverless Inference (alias: wandb)",
       "category": "Gateway",
       "popularModels": [
-        "Model benchmarking"
+        "openai/gpt-oss-120b",
+        "Qwen/Qwen4-35B-A3B"
       ],
       "envVar": "WANDB_API_KEY",
-      "notes": "Experiment tracking",
+      "notes": "Use a Forge API key and run `aiplug models` for the current catalog. The `wandb` and `weights-and-biases` aliases still work.",
+      "openaiCompatible": true,
+      "isAlias": true
+    },
+    "weights-and-biases": {
+      "displayName": "CoreWeave Serverless Inference (alias: weights-and-biases)",
+      "category": "Gateway",
+      "popularModels": [
+        "openai/gpt-oss-120b",
+        "Qwen/Qwen4-35B-A3B"
+      ],
+      "envVar": "WANDB_API_KEY",
+      "notes": "Use a Forge API key and run `aiplug models` for the current catalog. The `wandb` and `weights-and-biases` aliases still work.",
       "openaiCompatible": true,
       "isAlias": true
     },
