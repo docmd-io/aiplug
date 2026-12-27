@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "totalProviders": 829,
+  "totalProviders": 830,
   "transports": {
     "302": {
       "module": "./302-ai/index.js",
@@ -3311,9 +3311,9 @@
         "function-calling"
       ]
     },
-    "wandb": {
-      "module": "./wandb/index.js",
-      "class": "WandbTransport",
+    "coreweave": {
+      "module": "./coreweave/index.js",
+      "class": "CoreweaveTransport",
       "defaultBaseURL": "https://api.inference.wandb.ai/v1",
       "auth": "bearer",
       "authHeader": "Authorization",
@@ -3321,17 +3321,31 @@
         "chat",
         "streaming",
         "tools",
-        "embeddings",
-        "images",
-        "audio-tts",
-        "audio-stt",
+        "vision",
+        "reasoning",
+        "json-mode",
+        "function-calling"
+      ]
+    },
+    "wandb": {
+      "module": "./coreweave/index.js",
+      "class": "CoreweaveTransport",
+      "defaultBaseURL": "https://api.inference.wandb.ai/v1",
+      "auth": "bearer",
+      "authHeader": "Authorization",
+      "capabilities": [
+        "chat",
+        "streaming",
+        "tools",
+        "vision",
+        "reasoning",
         "json-mode",
         "function-calling"
       ]
     },
     "weights-and-biases": {
-      "module": "./wandb/index.js",
-      "class": "WandbTransport",
+      "module": "./coreweave/index.js",
+      "class": "CoreweaveTransport",
       "defaultBaseURL": "https://api.inference.wandb.ai/v1",
       "auth": "bearer",
       "authHeader": "Authorization",
@@ -3339,10 +3353,8 @@
         "chat",
         "streaming",
         "tools",
-        "embeddings",
-        "images",
-        "audio-tts",
-        "audio-stt",
+        "vision",
+        "reasoning",
         "json-mode",
         "function-calling"
       ]

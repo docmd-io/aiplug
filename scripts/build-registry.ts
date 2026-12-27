@@ -266,6 +266,7 @@ const CAPABILITIES_BY_SLUG: Record<string, string[]> = {
   // endpoints. We surface the conservative public set.
   minimax: ['chat', 'streaming', 'tools', 'vision', 'reasoning'],
   // Custom OpenAI-compatible providers that don't speak images/audio.
+  coreweave: ['chat', 'streaming', 'tools', 'vision', 'reasoning', 'json-mode', 'function-calling'],
   deepseek: ['chat', 'streaming', 'tools', 'reasoning'],
   zhipu: ['chat', 'streaming', 'tools', 'reasoning'],
   moonshot: ['chat', 'streaming', 'tools', 'vision', 'reasoning'],
