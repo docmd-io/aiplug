@@ -185,6 +185,11 @@ async function handleChatCompletions(ctx: ServerContext, req: IncomingMessage, r
       if (body['max_tokens'] !== undefined) sampling.maxTokens = Number(body['max_tokens']);
       r.sampling = sampling;
     }
+    if (body['thinking'] !== undefined) {
+      r.thinking = body['thinking'] as NonNullable<ChatRequest['thinking']>;
+    } else if (typeof body['reasoning_effort'] === 'string') {
+      r.thinking = body['reasoning_effort'] as NonNullable<ChatRequest['thinking']>;
+    }
     return r;
   })();
 
