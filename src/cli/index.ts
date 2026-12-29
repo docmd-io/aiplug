@@ -6,7 +6,7 @@
  *
  * Commands:
  *   init
- *   transport add <name> | remove <name> | list | test <name> | use <name>
+ *   transport add <name> | remove <name> | list | test <name> | use <name> | update <name>
  *   models
  *   config
  *   detect
@@ -38,6 +38,7 @@ import { cmdTransportRemove } from './commands/transport-remove.js';
 import { cmdTransportList } from './commands/transport-list.js';
 import { cmdTransportTest } from './commands/transport-test.js';
 import { cmdTransportUse } from './commands/transport-use.js';
+import { cmdTransportUpdate } from './commands/transport-update.js';
 import { cmdModels } from './commands/models.js';
 import { cmdConfig } from './commands/config.js';
 import { cmdDetect } from './commands/detect.js';
@@ -57,6 +58,7 @@ Commands:
   transport list                        List configured transports
   transport test <name>                 Health-check a transport
   transport use <name>                  Set the default active transport
+  transport update <name>               Change model/key/base URL without re-adding
   models                                List models from active transport
   config                                Show the resolved effective config
   status [--live]                       Show transport status (live health if --live)
@@ -101,6 +103,9 @@ async function main(): Promise<void> {
             return;
           case 'use':
             await cmdTransportUse({ json, yes, args: subArgs });
+            return;
+          case 'update':
+            await cmdTransportUpdate({ json, args: subArgs });
             return;
           case '--help':
           case '-h':
