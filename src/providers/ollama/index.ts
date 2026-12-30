@@ -112,7 +112,7 @@ export class OllamaTransport extends Transport {
       return wire;
     });
     const body: Record<string, unknown> = { model: req.model, messages, stream };
-    const options: Record<string, unknown> = { num_ctx: 16384 };
+    const options: Record<string, unknown> = { num_ctx: 8192 };
     if (req.sampling?.temperature !== undefined) options['temperature'] = req.sampling.temperature;
     if (req.sampling?.topP !== undefined) options['top_p'] = req.sampling.topP;
     if (req.sampling?.seed !== undefined) options['seed'] = req.sampling.seed;
