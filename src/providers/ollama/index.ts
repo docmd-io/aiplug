@@ -25,10 +25,23 @@ import type {
 } from '../../types.js';
 import { METADATA, CAPABILITIES } from './capabilities.js';
 
+interface OllamaToolCall {
+  id?: string;
+  function: {
+    name: string;
+    arguments: Record<string, unknown> | string;
+  };
+}
+
 interface OllamaChatResponse {
   model: string;
   created_at: string;
-  message: { role: 'assistant'; content: string };
+  message: {
+    role: 'assistant';
+    content: string;
+    thinking?: string;
+    tool_calls?: OllamaToolCall[];
+  };
   done: boolean;
   done_reason?: string;
   total_duration?: number;
@@ -74,12 +87,50 @@ export class OllamaTransport extends Transport {
   }
 
   protected buildChatBody(req: ChatRequest, stream: boolean): Record<string, unknown> {
-    const messages = req.messages.map((m: ChatMessage) => ({ role: m.role, content: m.content }));
+    const messages = req.messages.map((m: ChatMessage) => {
+      let text = '';
+      const images: string[] = [];
+      if (typeof m.content === 'string') {
+        text = m.content;
+      } else if (Array.isArray(m.content)) {
+        for (const p of m.content) {
+          if (p.type === 'text') text += p.text;
+          else if (p.type === 'image_base64') images.push(p.data);
+        }
+      }
+      const wire: Record<string, unknown> = { role: m.role, content: text };
+      if (images.length > 0) wire['images'] = images;
+      if (m.name) wire['tool_name'] = m.name;
+      if (m.toolCalls && m.toolCalls.length > 0) {
+        wire['tool_calls'] = m.toolCalls.map((tc) => ({
+          function: {
+            name: tc.name,
+            arguments: tc.arguments && typeof tc.arguments === 'object' ? tc.arguments : {},
+          },
+        }));
+      }
+      return wire;
+    });
     const body: Record<string, unknown> = { model: req.model, messages, stream };
-    if (req.sampling?.temperature !== undefined) body['options'] = { ...(body['options'] as object ?? {}), temperature: req.sampling.temperature };
-    if (req.sampling?.topP !== undefined) body['options'] = { ...(body['options'] as object ?? {}), top_p: req.sampling.topP };
-    if (req.sampling?.seed !== undefined) body['options'] = { ...(body['options'] as object ?? {}), seed: req.sampling.seed };
-    if (req.tools && req.tools.length > 0) body['tools'] = req.tools;
+    const options: Record<string, unknown> = { num_ctx: 16384 };
+    if (req.sampling?.temperature !== undefined) options['temperature'] = req.sampling.temperature;
+    if (req.sampling?.topP !== undefined) options['top_p'] = req.sampling.topP;
+    if (req.sampling?.seed !== undefined) options['seed'] = req.sampling.seed;
+    body['options'] = options;
+    if (req.tools && req.tools.length > 0) {
+      body['tools'] = req.tools.map((t) => {
+        const raw = t as unknown as Record<string, unknown>;
+        if (raw['type'] === 'function' && raw['function']) return raw;
+        return {
+          type: 'function',
+          function: {
+            name: t.name,
+            description: t.description ?? '',
+            parameters: t.parameters ?? { type: 'object', properties: {} },
+          },
+        };
+      });
+    }
     const thinking = normalizeThinking(
       req.thinking,
       this.config.thinking ?? (req.providerOptions?.['reasoning'] as import('../../types.js').ThinkingOption | undefined),
@@ -90,11 +141,37 @@ export class OllamaTransport extends Transport {
     return body;
   }
 
+  private normalizeOllamaToolCalls(rawCalls?: OllamaToolCall[]): ToolCall[] {
+    if (!Array.isArray(rawCalls) || rawCalls.length === 0) return [];
+    return rawCalls.map((tc, i) => {
+      let args: Record<string, unknown> = {};
+      if (typeof tc.function?.arguments === 'string') {
+        try {
+          args = JSON.parse(tc.function.arguments) as Record<string, unknown>;
+        } catch {
+          args = {};
+        }
+      } else if (tc.function?.arguments && typeof tc.function.arguments === 'object') {
+        args = tc.function.arguments;
+      }
+      return {
+        id: tc.id || `ollama_call_${Date.now()}_${i}`,
+        name: tc.function?.name ?? '',
+        arguments: args,
+      };
+    }).filter((tc) => tc.name.length > 0);
+  }
+
   override async chat(req: ChatRequest, signal?: AbortSignal): Promise<ChatResponse> {
     requireModel(this.config);
     const body = this.buildChatBody(req, false);
     const data = await this.postJSON<OllamaChatResponse>('/api/chat', body, signal);
-    const message: ChatMessage = { role: 'assistant', content: data.message.content };
+    const toolCalls = this.normalizeOllamaToolCalls(data.message?.tool_calls);
+    const message: ChatMessage = {
+      role: 'assistant',
+      content: data.message?.content ?? '',
+      ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    };
     const usage = data.prompt_eval_count !== undefined || data.eval_count !== undefined
       ? {
           ...(data.prompt_eval_count !== undefined ? { promptTokens: data.prompt_eval_count } : {}),
@@ -104,7 +181,7 @@ export class OllamaTransport extends Transport {
     return {
       model: data.model,
       message,
-      finishReason: data.done_reason ?? 'stop',
+      finishReason: toolCalls.length > 0 ? 'tool_calls' : (data.done_reason ?? 'stop'),
       ...(usage ? { usage } : {}),
       raw: data,
     };
@@ -134,6 +211,7 @@ export class OllamaTransport extends Transport {
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
+    let emittedToolCalls = false;
 
     try {
       while (true) {
@@ -163,6 +241,11 @@ export class OllamaTransport extends Transport {
           if (parsed.message?.content) {
             yield { type: 'text-delta', delta: parsed.message.content };
           }
+          const tcs = this.normalizeOllamaToolCalls(parsed.message?.tool_calls);
+          for (const toolCall of tcs) {
+            emittedToolCalls = true;
+            yield { type: 'tool-call', toolCall };
+          }
           if (parsed.done) {
             const usage =
               parsed.prompt_eval_count !== undefined || parsed.eval_count !== undefined
@@ -172,7 +255,7 @@ export class OllamaTransport extends Transport {
                   }
                 : undefined;
             if (usage) yield { type: 'usage', usage };
-            yield { type: 'finish', reason: parsed.done_reason ?? 'stop' };
+            yield { type: 'finish', reason: emittedToolCalls ? 'tool_calls' : (parsed.done_reason ?? 'stop') };
             return;
           }
           nlIdx = buffer.indexOf('\n');
