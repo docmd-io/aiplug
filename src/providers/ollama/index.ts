@@ -112,7 +112,7 @@ export class OllamaTransport extends Transport {
       return wire;
     });
     const body: Record<string, unknown> = { model: req.model, messages, stream, keep_alive: '45m' };
-    const options: Record<string, unknown> = { num_ctx: 4096 };
+    const options: Record<string, unknown> = { num_ctx: 16384 };
     if (req.sampling?.temperature !== undefined) options['temperature'] = req.sampling.temperature;
     if (req.sampling?.topP !== undefined) options['top_p'] = req.sampling.topP;
     if (req.sampling?.seed !== undefined) options['seed'] = req.sampling.seed;
@@ -205,7 +205,7 @@ export class OllamaTransport extends Transport {
         code: codeForStatus(res.status),
         transport: METADATA.name,
         status: res.status,
-        message: `Ollama stream failed: ${res.status}`,
+        message: `Ollama stream failed: ${res.status}${text ? ` (${text.slice(0, 300)})` : ''}`,
         details: { body: text.slice(0, 2048) },
       });
     }
